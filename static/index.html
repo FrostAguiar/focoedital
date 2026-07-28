@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocoEdital - Planejador de Estudos Inteligente</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="ambient-glow bg-glow-1"></div>
+    <div class="ambient-glow bg-glow-2"></div>
+
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                        <path d="M12 2L1 21h22L12 2zm0 4l7.5 13h-15L12 6zm-1 8h2v2h-2v-2zm0-4h2v2h-2v-2z"/>
+                    </svg>
+                </div>
+                <h1>Foco<span>Edital</span></h1>
+            </div>
+            
+            <div class="header-status">
+                <div id="geminiStatus" class="status-badge tag-offline">
+                    <span class="status-dot"></span>
+                    <span class="status-label">IA Offline</span>
+                </div>
+                <div id="serverStatus" class="status-badge tag-online">
+                    <span class="status-dot"></span>
+                    <span class="status-label">Servidor Conectado</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- STATS SECTION -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-info">
+                    <span class="stat-title">Metas de Estudo</span>
+                    <span id="statGoals" class="stat-value">0</span>
+                </div>
+                <div class="stat-icon icon-goals">🎯</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-info">
+                    <span class="stat-title">Tópicos Analisados</span>
+                    <span id="statTopics" class="stat-value">0</span>
+                </div>
+                <div class="stat-icon icon-topics">📚</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-info">
+                    <span class="stat-title">Acurácia Geral</span>
+                    <span id="statAccuracy" class="stat-value">0%</span>
+                </div>
+                <div class="stat-icon icon-accuracy">📈</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-info">
+                    <span class="stat-title">Progresso Geral</span>
+                    <span id="statProgress" class="stat-value">0%</span>
+                </div>
+                <div class="stat-progress-container">
+                    <div id="statProgressBar" class="stat-progress-bar" style="width: 0%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MAIN LAYOUT -->
+        <main class="main-layout">
+            <!-- SIDEBAR: GOALS -->
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <h2>Suas Metas</h2>
+                    <button id="btnNewGoal" class="btn-primary-sm" onclick="showNewGoalModal()">+ Nova Meta</button>
+                </div>
+                
+                <div id="goalsList" class="goals-list">
+                    <div class="empty-state">
+                        <p>Nenhuma meta criada.</p>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- MAIN CONTENT AREA -->
+            <section class="main-content">
+                <!-- VIEW 1: WELCOME / NO GOAL SELECTED -->
+                <div id="viewWelcome" class="view-panel active">
+                    <div class="welcome-box">
+                        <div class="welcome-icon">🎯</div>
+                        <h2>Planeje seus Estudos de forma Inteligente</h2>
+                        <p>Selecione uma meta existente ou crie uma nova para começar a analisar o edital, definir prioridades de incidência de questões e gerar simulados focados.</p>
+                        <button class="btn-primary" onclick="showNewGoalModal()">Começar Agora</button>
+                    </div>
+                </div>
+
+                <!-- VIEW 2: SYLLABUS UPLOAD / CONFIG -->
+                <div id="viewUpload" class="view-panel">
+                    <div class="panel-header">
+                        <h2 id="uploadGoalTitle">Nome da Meta</h2>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <button id="btnCancelUpload" class="btn-secondary" style="padding: 0.45rem 1rem; font-size: 0.8rem; border-radius: 8px; display: none;" onclick="showRoadmapView()">Voltar ao Roteiro</button>
+                            <button class="btn-danger-sm" onclick="deleteCurrentGoal()">Excluir Meta</button>
+                        </div>
+                    </div>
+                    
+                    <div class="upload-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2rem; max-width: 1200px; width: 100%; margin-top: 1.5rem;">
+                        <!-- Coluna Esquerda: Pesquisa de Concurso e Últimas Notícias -->
+                        <div class="upload-info" style="display: flex; flex-direction: column; gap: 1.25rem; background: var(--bg-card); border: 1px solid var(--border-color); padding: 1.5rem; border-radius: 16px; height: fit-content;">
+                            <div>
+                                <h3 style="font-size: 1.1rem; color: var(--text-primary); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">🌐 Pesquisar Concurso na Internet</h3>
+                                <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">Nossa IA buscará na web informações sobre provas anteriores, quantidade de questões, pesos e as últimas notícias do concurso selecionado.</p>
+                            </div>
+                            
+                            <button type="button" id="btnSearchContest" class="btn-primary" onclick="fetchContestOnlineInfo()" style="padding: 0.75rem; border-radius: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 0.5rem; background: linear-gradient(135deg, var(--accent-blue) 0%, #1e40af 100%);">
+                                <span id="btnSearchContestText">🔍 Pesquisar Concurso via IA</span>
+                                <span id="btnSearchContestLoader" class="loader" style="display: none; border-width: 2px; width: 14px; height: 14px;"></span>
+                            </button>
+                            
+                            <!-- Resultado da Pesquisa -->
+                            <div id="contestOnlineInfoContainer" style="display: none; flex-direction: column; gap: 0.75rem; border-top: 1px solid var(--border-color); padding-top: 1.25rem;">
+                                <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--accent-blue);">📋 Informações Coletadas:</h4>
+                                <div id="contestOnlineInfoContent" style="background: var(--bg-dark); border: 1px solid var(--border-color); padding: 1rem; border-radius: 10px; font-size: 0.85rem; line-height: 1.6; max-height: 400px; overflow-y: auto; color: var(--text-secondary);">
+                                    <!-- Carregado via JS -->
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Coluna Direita: Importação de Assuntos (Lote ou PDF) -->
+                        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                            <!-- Tabs locais para escolher entre Lote (Manual) ou PDF -->
+                            <div class="import-tabs" style="display: flex; gap: 0.5rem; background: rgba(0,0,0,0.2); padding: 0.3rem; border-radius: 10px; border: 1px solid var(--border-color);">
+                                <button id="btnImportTabManual" class="tab-btn active" onclick="switchImportTab('manual')" style="flex: 1; padding: 0.5rem; font-size: 0.8rem; border-radius: 8px; background: var(--accent-blue); border: 1px solid var(--border-color); color: #fff; cursor: pointer;">✏️ Digitar em Lote</button>
+                                <button id="btnImportTabPdf" class="tab-btn" onclick="switchImportTab('pdf')" style="flex: 1; padding: 0.5rem; font-size: 0.8rem; border-radius: 8px; background: transparent; border: 1px solid transparent; color: var(--text-secondary); cursor: pointer;">📄 Upload do Edital PDF</button>
+                            </div>
+                            
+                            <!-- CONTEÚDO MANUAL (LOTE) -->
+                            <div id="importContentManual" class="import-tab-content" style="background: var(--bg-card); border: 1px solid var(--border-color); padding: 1.5rem; border-radius: 16px; display: flex; flex-direction: column; gap: 1rem;">
+                                <div>
+                                    <h3 style="font-size: 1.1rem; color: var(--text-primary); margin-bottom: 0.5rem;">Adicionar Assuntos em Lote</h3>
+                                    <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">Digite ou cole sua grade de estudos no formato abaixo. Separe múltiplos assuntos com vírgula (,) ou ponto e vírgula (;):</p>
+                                </div>
+                                <textarea id="bulkImportText" rows="10" placeholder="Exemplo:&#10;Língua Portuguesa: Crase; Interpretação de texto; Sintaxe&#10;Direito Administrativo: Atos administrativos; Agentes Públicos&#10;Matemática: Juros Simples; Juros Compostos; Probabilidade" style="width: 100%; background: var(--bg-dark); border: 1px solid var(--border-color); border-radius: 10px; padding: 0.75rem 1rem; color: var(--text-primary); font-size: 0.9rem; line-height: 1.5; resize: vertical; font-family: monospace;"></textarea>
+                                
+                                <button type="button" class="btn-primary" onclick="handleBulkImport()" style="padding: 0.75rem; border-radius: 10px; font-weight: 600;">
+                                    🚀 Importar Assuntos Manualmente
+                                </button>
+                            </div>
+                            
+                            <!-- CONTEÚDO PDF -->
+                            <div id="importContentPdf" class="import-tab-content" style="background: var(--bg-card); border: 1px solid var(--border-color); padding: 1.5rem; border-radius: 16px; display: none; flex-direction: column; gap: 1.25rem;">
+                                <div>
+                                    <h3 style="font-size: 1.1rem; color: var(--text-primary); margin-bottom: 0.5rem;">Análise Automática via PDF</h3>
+                                    <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">Arraste o PDF do edital. O FocoEdital fará o parsing inteligente dos tópicos por disciplina.</p>
+                                </div>
+                                
+                                <form id="uploadForm" class="upload-form" onsubmit="handleUpload(event)" style="display: flex; flex-direction: column; gap: 1.25rem;">
+                                    <div class="file-dropzone" id="dropzone">
+                                        <svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor" class="dropzone-icon">
+                                            <path d="M19 13v6a2 2 0 01-2 2H7a2 2 0 01-2-2v-6m14-4l-7-7-7 7m7-7v12"/>
+                                        </svg>
+                                        <p class="dropzone-text">Arraste o Edital PDF aqui ou clique para selecionar</p>
+                                        <input type="file" id="pdfFileInput" accept=".pdf" style="display: none;">
+                                        <div id="selectedFileName" class="selected-file-name">Nenhum arquivo selecionado</div>
+                                    </div>
+
+                                     <div class="form-group">
+                                         <label for="targetSubjectsInput">
+                                             <h3 style="font-size: 0.95rem; margin-bottom: 0.25rem; color: var(--text-primary);">Filtrar Matérias Alvo (Opcional)</h3>
+                                             <span class="label-desc" style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-bottom: 0.5rem;">Digite as matérias que deseja extrair separadas por vírgula.</span>
+                                         </label>
+                                         <input type="text" id="targetSubjectsInput" placeholder="Exemplo: Português, Matemática, Informática" style="width: 100%; background: var(--bg-dark); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.65rem 1rem; color: var(--text-primary); font-size: 0.9rem;">
+                                     </div>
+
+                                     <div class="form-group">
+                                         <label for="statsText">
+                                             <h3 style="font-size: 0.95rem; margin-bottom: 0.25rem; color: var(--text-primary);">Cole estatísticas de provas anteriores (Opcional)</h3>
+                                             <span class="label-desc" style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-bottom: 0.5rem;">Cole dados de incidência no formato 'Assunto: 12%'.</span>
+                                         </label>
+                                         <textarea id="statsText" rows="4" placeholder="Exemplo:&#10;Crase: 12%&#10;Regência Verbal: 8%" style="background: var(--bg-dark); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 0.9rem;"></textarea>
+                                     </div>
+
+                                    <button type="submit" id="btnSubmitUpload" class="btn-primary btn-block">
+                                        <span id="btnUploadText">Analisar Edital e Gerar Plano</span>
+                                        <span id="btnUploadLoader" class="loader" style="display: none;"></span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 3: ROADMAP & ROADMAP TOPICS -->
+                <div id="viewRoadmap" class="view-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="roadmapGoalTitle">Nome da Meta</h2>
+                            <p class="panel-subtitle">Tópicos priorizados com base em probabilidade de aparição e sua taxa de acerto.</p>
+                        </div>
+                        <div class="roadmap-actions">
+                            <button class="btn-primary-sm" style="background: linear-gradient(135deg, var(--accent-blue) 0%, #1e40af 100%); font-weight:600;" onclick="openAddTopicModal()">➕ Adicionar Assunto</button>
+                            <button class="btn-secondary" onclick="showUploadView()">Reanalisar Edital</button>
+                            <button class="btn-danger-sm" onclick="deleteCurrentGoal()">Excluir Meta</button>
+                        </div>
+                    </div>
+
+                    <!-- Tabs de Navegação -->
+                    <div class="view-tabs">
+                        <button id="tabBtnRoadmap" class="tab-btn active" onclick="showRoadmapView()">📋 Roteiro de Prioridades</button>
+                        <button id="tabBtnSchedule" class="tab-btn" onclick="showScheduleView()">📅 Cronograma Diário</button>
+                        <button id="tabBtnPerformance" class="tab-btn" onclick="showPerformanceView()">📈 Desempenho & Questões</button>
+                        <button id="tabBtnSimulado" class="tab-btn" onclick="showSimuladoView()">📝 Simulado</button>
+                    </div>
+
+                    <!-- Priority Legend -->
+                    <div class="priority-legend">
+                        <div class="legend-item"><span class="bullet p-high"></span> Alta Prioridade (Foco Total)</div>
+                        <div class="legend-item"><span class="bullet p-medium"></span> Média Prioridade (Praticar)</div>
+                        <div class="legend-item"><span class="bullet p-low"></span> Baixa Prioridade / Concluído (Manutenção)</div>
+                    </div>
+
+                    <!-- Alternador de Modos de Visualização -->
+                    <div class="roadmap-toggle-bar" style="display: flex; gap: 0.5rem; margin-bottom: 1.25rem; align-items: center; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 0.5rem 1rem; border-radius: 10px; width: fit-content;">
+                        <span style="font-size: 0.8rem; color: var(--text-secondary); font-weight: 700; margin-right: 0.5rem;">Visualização:</span>
+                        <button id="btnViewPriority" class="btn-secondary-sm active" style="font-size: 0.75rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid transparent;" onclick="setRoadmapMode('priority')">🔥 Por Prioridade</button>
+                        <button id="btnViewSubject" class="btn-secondary-sm" style="font-size: 0.75rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid transparent;" onclick="setRoadmapMode('subject')">📚 Por Matéria</button>
+                    </div>
+
+                    <div id="topicsContainer" class="topics-container">
+                        <!-- Carregado via JS -->
+                    </div>
+                </div>
+
+                <!-- VIEW 4: DAILY STUDY SCHEDULE -->
+                <div id="viewSchedule" class="view-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="scheduleGoalTitle">Nome da Meta</h2>
+                            <p class="panel-subtitle">Cronograma de estudos personalizado baseado nas suas horas disponíveis.</p>
+                        </div>
+                        <div class="roadmap-actions">
+                            <button class="btn-secondary" onclick="showUploadView()">Reanalisar Edital</button>
+                            <button class="btn-danger-sm" onclick="deleteCurrentGoal()">Excluir Meta</button>
+                        </div>
+                    </div>
+
+                    <!-- Tabs de Navegação -->
+                    <div class="view-tabs">
+                        <button id="tabBtnRoadmap2" class="tab-btn" onclick="showRoadmapView()">📋 Roteiro de Prioridades</button>
+                        <button id="tabBtnSchedule2" class="tab-btn active" onclick="showScheduleView()">📅 Cronograma Diário</button>
+                        <button id="tabBtnPerformance2" class="tab-btn" onclick="showPerformanceView()">📈 Desempenho & Questões</button>
+                        <button id="tabBtnSimulado2" class="tab-btn" onclick="showSimuladoView()">📝 Simulado</button>
+                    </div>
+
+                    <!-- Configuração do Cronograma -->
+                    <div class="schedule-config-bar">
+                        <div class="config-item">
+                            <label for="inputDailyHours">Horas de estudo diárias</label>
+                            <input type="number" id="inputDailyHours" min="0.5" max="24" step="0.5" value="2.0">
+                        </div>
+                        <div class="config-item" style="min-width: 150px;">
+                            <label for="inputExamDate">Data da Prova</label>
+                            <input type="date" id="inputExamDate" onchange="saveExamDateAndRecalculate()">
+                        </div>
+                        <button class="btn-primary" onclick="generateOrUpdateSchedule()">Recalcular Cronograma</button>
+                    </div>
+
+                    <!-- Recomendação Card -->
+                    <div id="examRecommendationCard" class="recommendation-card" style="display: none; background: rgba(14, 165, 233, 0.08); border: 1px solid rgba(14, 165, 233, 0.2); padding: 1.25rem 1.5rem; border-radius: 12px; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; flex-wrap: wrap;">
+                        <div class="recommendation-text" style="flex: 1;">
+                            <span style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); display: block; margin-bottom: 0.25rem;">📅 Planejamento até a Prova</span>
+                            <span id="recommendationMessage" style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">Calculando...</span>
+                        </div>
+                        <button id="btnApplyRecommendation" class="btn-primary-sm" style="background: var(--accent-blue); padding: 0.5rem 1.25rem; font-size: 0.8rem; border-radius: 8px;" onclick="applyRecommendedHours()">Aplicar Horas Recomendadas</button>
+                    </div>
+
+                    <!-- Linha do tempo do cronograma -->
+                    <div id="scheduleTimeline" class="schedule-timeline">
+                        <!-- Carregado via JS -->
+                    </div>
+                </div>
+
+                <!-- VIEW 5: PERFORMANCE DASHBOARD & HISTORY -->
+                <div id="viewPerformance" class="view-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="performanceGoalTitle">Desempenho & Histórico</h2>
+                            <p class="panel-subtitle">Análise das questões resolvidas, acurácia por matéria e plano de melhorias.</p>
+                        </div>
+                        <div class="roadmap-actions">
+                            <button class="btn-primary-sm" style="background: linear-gradient(135deg, var(--accent-blue) 0%, #1e40af 100%); font-weight:600;" onclick="openAddTopicModal()">➕ Adicionar Assunto</button>
+                            <button class="btn-secondary" onclick="showUploadView()">Reanalisar Edital</button>
+                            <button class="btn-danger-sm" onclick="deleteCurrentGoal()">Excluir Meta</button>
+                        </div>
+                    </div>
+
+                    <!-- Tabs de Navegação -->
+                    <div class="view-tabs">
+                        <button id="tabBtnRoadmap3" class="tab-btn" onclick="showRoadmapView()">📋 Roteiro de Prioridades</button>
+                        <button id="tabBtnSchedule3" class="tab-btn" onclick="showScheduleView()">📅 Cronograma Diário</button>
+                        <button id="tabBtnPerformance3" class="tab-btn active" onclick="showPerformanceView()">📈 Desempenho & Questões</button>
+                        <button id="tabBtnSimulado3" class="tab-btn" onclick="showSimuladoView()">📝 Simulado</button>
+                    </div>
+
+                    <!-- Dashboard Stats Grid -->
+                    <div class="dashboard-stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+                        <div class="stat-card-fancy" style="background: var(--bg-card); border: 1px solid var(--border-color); padding: 1.25rem 1.5rem; border-radius: 12px; display: flex; flex-direction: column; gap: 0.5rem; text-align: center;">
+                            <span class="stat-card-title" style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Questões Resolvidas</span>
+                            <span class="stat-card-value" id="perfTotalAnswers" style="font-size: 2rem; font-weight: 800; color: var(--text-primary);">0</span>
+                        </div>
+                        <div class="stat-card-fancy" style="background: var(--bg-card); border: 1px solid var(--border-color); padding: 1.25rem 1.5rem; border-radius: 12px; display: flex; flex-direction: column; gap: 0.5rem; text-align: center;">
+                            <span class="stat-card-title" style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Respostas Corretas</span>
+                            <span class="stat-card-value text-good" id="perfCorrectAnswers" style="font-size: 2rem; font-weight: 800; color: var(--accent-green);">0</span>
+                        </div>
+                        <div class="stat-card-fancy" style="background: var(--bg-card); border: 1px solid var(--border-color); padding: 1.25rem 1.5rem; border-radius: 12px; display: flex; flex-direction: column; gap: 0.5rem; text-align: center;">
+                            <span class="stat-card-title" style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Taxa de Acerto Global</span>
+                            <span class="stat-card-value text-accent" id="perfOverallAccuracy" style="font-size: 2rem; font-weight: 800; color: var(--accent-blue);">0%</span>
+                        </div>
+                    </div>
+
+                    <!-- Dashboard Content Layout -->
+                    <div class="dashboard-content-layout" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
+                        <!-- Left: Performance by Subject -->
+                        <div class="dashboard-card-section" style="background: var(--bg-card); border: 1px solid var(--border-color); padding: 1.5rem; border-radius: 16px;">
+                            <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 1rem; color: var(--text-primary);">📚 Desempenho por Matéria</h3>
+                            <div id="perfSubjectsContainer" class="perf-subjects-container" style="display: flex; flex-direction: column; gap: 1rem;">
+                                <!-- Preenchido dinamicamente via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Right: Recomendações de Estudo (O que melhorar) -->
+                        <div class="dashboard-card-section" style="background: var(--bg-card); border: 1px solid var(--border-color); padding: 1.5rem; border-radius: 16px;">
+                            <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 1rem; color: var(--text-primary);">🎯 O que você precisa melhorar</h3>
+                            <div id="perfImprovementContainer" class="perf-improvement-container" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                <!-- Preenchido dinamicamente via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- History Section -->
+                    <div class="dashboard-card-section" style="background: var(--bg-card); border: 1px solid var(--border-color); padding: 1.5rem; border-radius: 16px;">
+                        <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 1rem; color: var(--text-primary);">⏱️ Histórico de Questões Resolvidas</h3>
+                        <div id="perfHistoryContainer" class="perf-history-container" style="display: flex; flex-direction: column; gap: 0.75rem; max-height: 400px; overflow-y: auto; padding-right: 0.5rem;">
+                            <!-- Preenchido dinamicamente via JS -->
+                        </div>
+                    </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 6: MOCK EXAM (SIMULADO) CREATOR & SIMULATOR -->
+                <div id="viewSimulado" class="view-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="simuladoGoalTitle">Simulado de Questões</h2>
+                            <p class="panel-subtitle">Gere simulados com base nas matérias do edital para testar seus conhecimentos e recalcular prioridades.</p>
+                        </div>
+                        <div class="roadmap-actions">
+                            <button class="btn-primary-sm" style="background: linear-gradient(135deg, var(--accent-blue) 0%, #1e40af 100%); font-weight:600;" onclick="openAddTopicModal()">➕ Adicionar Assunto</button>
+                            <button class="btn-secondary" onclick="showUploadView()">Reanalisar Edital</button>
+                            <button class="btn-danger-sm" onclick="deleteCurrentGoal()">Excluir Meta</button>
+                        </div>
+                    </div>
+
+                    <!-- Tabs de Navegação -->
+                    <div class="view-tabs">
+                        <button id="tabBtnRoadmap4" class="tab-btn" onclick="showRoadmapView()">📋 Roteiro de Prioridades</button>
+                        <button id="tabBtnSchedule4" class="tab-btn" onclick="showScheduleView()">📅 Cronograma Diário</button>
+                        <button id="tabBtnPerformance4" class="tab-btn" onclick="showPerformanceView()">📈 Desempenho & Questões</button>
+                        <button id="tabBtnSimulado4" class="tab-btn active" onclick="showSimuladoView()">📝 Simulado</button>
+                    </div>
+
+                    <!-- SUB-VIEW A: CONFIGURAÇÃO DO SIMULADO -->
+                    <div id="simuladoConfigArea" class="simulado-sub-view" style="display: flex; flex-direction: column; gap: 1.5rem; max-width: 800px; margin: 1.5rem auto 0 auto; background: var(--bg-card); border: 1px solid var(--border-color); padding: 2rem; border-radius: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                        <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">⚙️ Configurar Novo Simulado</h3>
+                        
+                        <div class="form-group">
+                            <label style="font-size: 0.95rem; font-weight: 600; color: var(--text-primary); display: block; margin-bottom: 0.5rem;">1. Selecionar Matérias para o Simulado</label>
+                            <span class="label-desc" style="display: block; margin-bottom: 0.75rem;">Deixe marcado apenas as disciplinas que deseja cobrar nas questões.</span>
+                            <div id="simuladoSubjectsList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; background: var(--bg-dark); border: 1px solid var(--border-color); padding: 1.25rem; border-radius: 12px; max-height: 200px; overflow-y: auto;">
+                                <!-- Checkboxes gerados dinamicamente via JS -->
+                            </div>
+                        </div>
+
+                        <div class="form-group-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                            <div class="form-group">
+                                <label for="simuladoNumQuestions" style="font-size: 0.95rem; font-weight: 600; color: var(--text-primary); display: block; margin-bottom: 0.5rem;">2. Quantidade de Questões</label>
+                                <select id="simuladoNumQuestions" style="width: 100%; padding: 0.75rem; border-radius: 8px;">
+                                    <option value="5">5 Questões (Rápido)</option>
+                                    <option value="10" selected>10 Questões (Padrão)</option>
+                                    <option value="20">20 Questões (Médio)</option>
+                                    <option value="30">30 Questões (Completo)</option>
+                                    <option value="50">50 Questões (Simulado Real)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="simuladoStrategy" style="font-size: 0.95rem; font-weight: 600; color: var(--text-primary); display: block; margin-bottom: 0.5rem;">3. Estratégia de Seleção</label>
+                                <select id="simuladoStrategy" style="width: 100%; padding: 0.75rem; border-radius: 8px;">
+                                    <option value="priority" selected>🎯 Prioridade (Foco nos pontos fracos)</option>
+                                    <option value="random">🎲 Aleatório (Cobrir edital igualmente)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button class="btn-primary" onclick="startSimulado()" style="padding: 0.9rem; font-size: 1rem; border-radius: 12px; font-weight: 700; margin-top: 1rem; background: linear-gradient(135deg, var(--accent-blue) 0%, #1e40af 100%);">
+                            🚀 Iniciar Simulado
+                        </button>
+                    </div>
+
+                    <!-- SUB-VIEW B: SIMULADO EM EXECUÇÃO -->
+                    <div id="simuladoActiveArea" class="simulado-sub-view" style="display: none; grid-template-columns: 3fr 1fr; gap: 2rem; margin-top: 1.5rem;">
+                        <!-- Coluna Principal: Conteúdo da Questão -->
+                        <div style="background: var(--bg-card); border: 1px solid var(--border-color); padding: 2rem; border-radius: 18px; display: flex; flex-direction: column; gap: 1.5rem; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                                <span id="simuladoQuestionIndicator" style="font-weight: 700; color: var(--accent-blue); font-size: 1rem;">Questão 1 de X</span>
+                                <span id="simuladoTimer" style="font-weight: 600; color: var(--text-secondary); font-size: 0.9rem; font-family: monospace;">Tempo: 00:00</span>
+                            </div>
+                            
+                            <!-- Matéria e Assunto da Questão -->
+                            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                <span id="simuladoQuestionSubject" class="topic-subject" style="background: rgba(37, 99, 235, 0.08); color: var(--accent-blue); font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 6px; font-size: 0.75rem;">Matéria</span>
+                                <span id="simuladoQuestionTopic" style="background: var(--bg-card-hover); border: 1px solid var(--border-color); color: var(--text-secondary); font-weight: 500; padding: 0.25rem 0.6rem; border-radius: 6px; font-size: 0.75rem;">Tópico</span>
+                            </div>
+                            
+                            <!-- Texto da Questão -->
+                            <div id="simuladoQuestionText" style="font-size: 1rem; color: var(--text-primary); line-height: 1.6; white-space: pre-wrap; font-weight: 500;">
+                                Carregando questão...
+                            </div>
+                            
+                            <!-- Opções de Resposta -->
+                            <div class="options-group" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                <div class="option-item" onclick="selectSimuladoOption('A')" id="simOptA" style="display: flex; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: all 0.2s;">
+                                    <span class="option-letter" style="width: 32px; height: 32px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-primary);">A</span>
+                                    <span class="option-text" id="simOptTextA" style="font-size: 0.95rem;">Opção A</span>
+                                </div>
+                                <div class="option-item" onclick="selectSimuladoOption('B')" id="simOptB" style="display: flex; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: all 0.2s;">
+                                    <span class="option-letter" style="width: 32px; height: 32px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-primary);">B</span>
+                                    <span class="option-text" id="simOptTextB" style="font-size: 0.95rem;">Opção B</span>
+                                </div>
+                                <div class="option-item" onclick="selectSimuladoOption('C')" id="simOptC" style="display: flex; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: all 0.2s;">
+                                    <span class="option-letter" style="width: 32px; height: 32px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-primary);">C</span>
+                                    <span class="option-text" id="simOptTextC" style="font-size: 0.95rem;">Opção C</span>
+                                </div>
+                                <div class="option-item" onclick="selectSimuladoOption('D')" id="simOptD" style="display: flex; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: all 0.2s;">
+                                    <span class="option-letter" style="width: 32px; height: 32px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-primary);">D</span>
+                                    <span class="option-text" id="simOptTextD" style="font-size: 0.95rem;">Opção D</span>
+                                </div>
+                                <div class="option-item" onclick="selectSimuladoOption('E')" id="simOptE" style="display: flex; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: all 0.2s;">
+                                    <span class="option-letter" style="width: 32px; height: 32px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-primary);">E</span>
+                                    <span class="option-text" id="simOptTextE" style="font-size: 0.95rem;">Opção E</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Botões de Navegação -->
+                            <div style="display: flex; justify-content: space-between; margin-top: 1.5rem;">
+                                <button class="btn-secondary" onclick="prevSimuladoQuestion()" style="padding: 0.75rem 1.5rem;">⬅️ Anterior</button>
+                                <button class="btn-secondary" onclick="nextSimuladoQuestion()" style="padding: 0.75rem 1.5rem;">Próxima ➡️</button>
+                            </div>
+                        </div>
+                        
+                        <!-- Coluna Lateral: Grade de Navegação das Questões -->
+                        <div style="background: var(--bg-card); border: 1px solid var(--border-color); padding: 1.5rem; border-radius: 18px; display: flex; flex-direction: column; gap: 1.5rem; height: fit-content; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                            <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary);">Navegação</h4>
+                            
+                            <div id="simuladoNavGrid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem;">
+                                <!-- Círculos gerados dinamicamente para cada questão -->
+                            </div>
+                            
+                            <button class="btn-primary" onclick="finishSimulado()" style="width: 100%; padding: 0.8rem; font-weight: 700; background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+                                🏁 Entregar Simulado
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- SUB-VIEW C: RESULTADO DO SIMULADO -->
+                    <div id="simuladoResultArea" class="simulado-sub-view" style="display: none; flex-direction: column; gap: 1.5rem; max-width: 900px; margin: 1.5rem auto 0 auto;">
+                        <!-- Card de Parabéns / Pontuação -->
+                        <div style="background: var(--bg-card); border: 1px solid var(--border-color); padding: 2.5rem; border-radius: 18px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 1rem; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                            <div style="font-size: 3rem;">🏆</div>
+                            <h3 style="font-size: 1.5rem; font-weight: 800; color: var(--text-primary);">Simulado Concluído!</h3>
+                            
+                            <div style="display: flex; gap: 2rem; margin: 1rem 0;">
+                                <div style="display: flex; flex-direction: column; align-items: center;">
+                                    <span style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Nota</span>
+                                    <span id="simResultScore" style="font-size: 2.5rem; font-weight: 800; color: var(--accent-blue);">0 / 0</span>
+                                </div>
+                                <div style="display: flex; flex-direction: column; align-items: center;">
+                                    <span style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Aproveitamento</span>
+                                    <span id="simResultAccuracy" style="font-size: 2.5rem; font-weight: 800; color: #10b981;">0%</span>
+                                </div>
+                            </div>
+                            
+                            <button class="btn-primary" onclick="restartSimuladoConfig()" style="padding: 0.8rem 2rem; border-radius: 10px; font-weight: 700; width: fit-content;">
+                                🔄 Novo Simulado
+                            </button>
+                        </div>
+                        
+                        <!-- Lista de Questões com as respostas e explicações -->
+                        <div style="background: var(--bg-card); border: 1px solid var(--border-color); padding: 2rem; border-radius: 18px; display: flex; flex-direction: column; gap: 1.5rem; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                            <h3 style="font-size: 1.2rem; font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">📋 Revisão das Questões</h3>
+                            <div id="simuladoQuestionsReviewContainer" style="display: flex; flex-direction: column; gap: 2rem;">
+                                <!-- Questões revisadas geradas via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL: NEW GOAL -->
+    <div id="newGoalModal" class="modal-overlay">
+        <div class="modal-card">
+            <h3>Criar Nova Meta de Estudo</h3>
+            <form onsubmit="handleCreateGoal(event)">
+                <div class="form-group">
+                    <label for="goalNameInput">Nome da Meta (Ex: Concurso Banco do Brasil, Vestibular ITA, ENEM)</label>
+                    <input type="text" id="goalNameInput" placeholder="Digite o nome do exame..." required autocomplete="off">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="hideNewGoalModal()">Cancelar</button>
+                    <button type="submit" class="btn-primary">Criar Meta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: EXERCISE SIMULATOR -->
+    <div id="exerciseModal" class="modal-overlay">
+        <div class="modal-card exercise-card">
+            <div class="exercise-header">
+                <div>
+                    <span id="exSubject" class="subject-tag">Matéria</span>
+                    <span id="exTopic" class="topic-tag">Tópico</span>
+                </div>
+                <button class="btn-close" onclick="closeExerciseModal()">&times;</button>
+            </div>
+            
+            <div class="exercise-body">
+                <div id="exQuestionText" class="question-text">
+                    Carregando questão...
+                </div>
+                
+                <form id="exerciseForm" class="options-list" onsubmit="handleSubmitAnswer(event)">
+                    <label class="option-item">
+                        <input type="radio" name="option" value="A" required>
+                        <span class="option-letter">A</span>
+                        <span id="optA" class="option-text">Opção A</span>
+                    </label>
+                    <label class="option-item">
+                        <input type="radio" name="option" value="B">
+                        <span class="option-letter">B</span>
+                        <span id="optB" class="option-text">Opção B</span>
+                    </label>
+                    <label class="option-item">
+                        <input type="radio" name="option" value="C">
+                        <span class="option-letter">C</span>
+                        <span id="optC" class="option-text">Opção C</span>
+                    </label>
+                    <label class="option-item">
+                        <input type="radio" name="option" value="D">
+                        <span class="option-letter">D</span>
+                        <span id="optD" class="option-text">Opção D</span>
+                    </label>
+                    <label class="option-item">
+                        <input type="radio" name="option" value="E">
+                        <span class="option-letter">E</span>
+                        <span id="optE" class="option-text">Opção E</span>
+                    </label>
+
+                    <button type="submit" id="btnSubmitAnswer" class="btn-primary btn-block">Enviar Resposta</button>
+                </form>
+
+                <!-- Feedback Area -->
+                <div id="feedbackArea" class="feedback-area" style="display: none;">
+                    <div id="feedbackTitle" class="feedback-title">Correto!</div>
+                    <div id="feedbackText" class="feedback-text">Explicação...</div>
+                    <button class="btn-primary btn-block" onclick="generateNextQuestion()">Próxima Questão</button>
+                </div>
+
+                <!-- Web Search Results Section -->
+                <div class="web-questions-section" id="webQuestionsSection" style="display: none; margin-top: 1.5rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                    <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--accent-blue); margin-bottom: 0.75rem;">🔍 Questões encontradas na Web para este assunto:</h4>
+                    <div id="webQuestionsList" class="web-questions-list" style="display: flex; flex-direction: column; gap: 0.75rem; max-height: 220px; overflow-y: auto;">
+                        <!-- Carregado via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADICIONAR / EDITAR ASSUNTO -->
+    <div id="modalAddEditTopic" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.4); z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+        <div class="modal-card" style="max-width: 500px; width: 90%; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 1.5rem;">
+            <h3 id="modalTopicTitle" style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--text-primary);">Adicionar Novo Assunto</h3>
+            <form id="formAddEditTopic" onsubmit="saveTopicForm(event)" style="display: flex; flex-direction: column; gap: 1rem;">
+                <input type="hidden" id="modalTopicId" value="">
+                
+                <div class="form-group" style="display: flex; flex-direction: column; gap: 0.4rem;">
+                    <label for="topicSubjectSelect" style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);">Matéria (Disciplina)</label>
+                    <select id="topicSubjectSelect" onchange="toggleNewSubjectInput()" style="width: 100%; padding: 0.6rem; background: var(--bg-dark); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary);" required>
+                        <!-- Carregado dinamicamente -->
+                    </select>
+                </div>
+                
+                <div class="form-group" id="groupNewSubject" style="display: none; flex-direction: column; gap: 0.4rem;">
+                    <label for="topicNewSubjectInput" style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);">Nome da Nova Matéria</label>
+                    <input type="text" id="topicNewSubjectInput" placeholder="Ex: Direito Processual Civil" style="width: 100%; padding: 0.6rem; background: var(--bg-dark); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary);">
+                </div>
+                
+                <div class="form-group" style="display: flex; flex-direction: column; gap: 0.4rem;">
+                    <label for="topicNameInput" style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);">Nome do Assunto (Tópico)</label>
+                    <input type="text" id="topicNameInput" placeholder="Ex: Atos Administrativos" style="width: 100%; padding: 0.6rem; background: var(--bg-dark); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary);" required autocomplete="off">
+                </div>
+                
+                <div class="form-group-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group" style="display: flex; flex-direction: column; gap: 0.4rem;">
+                        <label for="topicHoursInput" style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);">Tempo Estimado (Horas)</label>
+                        <input type="number" id="topicHoursInput" min="0.5" max="100" step="0.5" value="2.0" style="width: 100%; padding: 0.6rem; background: var(--bg-dark); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary);" required>
+                    </div>
+                    <div class="form-group" style="display: flex; flex-direction: column; gap: 0.4rem;">
+                        <label for="topicWeightSelect" style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);">Relevância na Prova</label>
+                        <select id="topicWeightSelect" style="width: 100%; padding: 0.6rem; background: var(--bg-dark); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary);" required>
+                            <option value="0.05">Baixa (Peso 0.05)</option>
+                            <option value="0.15" selected>Média (Peso 0.15)</option>
+                            <option value="0.25">Alta (Peso 0.25)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem;">
+                    <button type="button" class="btn-secondary" onclick="closeAddTopicModal()" style="padding: 0.5rem 1rem; border-radius: 8px;">Cancelar</button>
+                    <button type="submit" class="btn-primary" id="btnSaveTopic" style="padding: 0.5rem 1.25rem; border-radius: 8px;">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Markdown Renderer -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <!-- JS Core -->
+    <script src="/static/app.js"></script>
+</body>
+</html>
